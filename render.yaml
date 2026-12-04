@@ -91,7 +91,7 @@ services:
 
       # AJUSTAR si la URL real del frontend es distinta (ver arriba).
       - key: CORS_ORIGENES
-        value: https://sistema-tickets-web.onrender.com
+        value: https://sistema-tickets-web-41lx.onrender.com
 
       # Datos de demostracion en el primer arranque (usuarios y tickets de
       # ejemplo). Solo se cargan si todavia no hay usuarios. Las cuentas demo
@@ -156,4 +156,4 @@ services:
       # incrusta en el bundle durante el build: si cambia, hay que volver a
       # desplegar el frontend.
       - key: VITE_API_URL
-        value: https://sistema-tickets-api.onrender.com/api/v1
+        value: https://sistema-tickets-api-kzwj.onrender.com/api/v1
