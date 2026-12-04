@@ -1,0 +1,159 @@
+# =====================================================================
+# SISTEMA DE TICKETS - Blueprint de Render (sin Docker)
+# =====================================================================
+# En Render: "New +" -> "Blueprint" -> elegir el repositorio de GitHub.
+# Cada "git push" a la rama principal vuelve a desplegar automaticamente.
+#
+# Crea tres recursos en la misma region (deben coincidir para que la API
+# alcance la base por la red privada):
+#   1. sistema-tickets-db   PostgreSQL gestionado.
+#   2. sistema-tickets-api  Backend Node + Express (runtime nativo).
+#   3. sistema-tickets-web  Frontend React como sitio estatico.
+#
+# DESPUES DEL PRIMER DESPLIEGUE, comprobar las dos URLs marcadas con
+# "AJUSTAR". Render las toma del NOMBRE del servicio; si ese nombre ya
+# estaba ocupado por otra cuenta, agrega un sufijo aleatorio y hay que
+# copiar la URL real en esas dos variables. Ver docs/DESPLIEGUE-RENDER.md.
+# =====================================================================
+
+databases:
+  - name: sistema-tickets-db
+    databaseName: tickets_db
+    user: tickets_user
+    plan: free
+    region: oregon
+
+services:
+  # -------------------------------------------------------------------
+  # BACKEND (API)
+  # -------------------------------------------------------------------
+  - type: web
+    name: sistema-tickets-api
+    runtime: node
+    plan: free
+    region: oregon
+    autoDeploy: true
+    # El repositorio se clona completo (no se usa rootDir) porque el script
+    # de inicializacion necesita leer database/init/*.sql, que esta fuera de
+    # backend/. Por eso cada comando entra primero a backend/.
+    buildCommand: cd backend && npm ci --omit=dev
+    # start:render = crea el esquema si la base esta vacia y despues arranca
+    # el servidor. El plan gratuito no tiene consola ni "pre-deploy command",
+    # asi que la inicializacion va aqui. Es idempotente: nunca borra datos.
+    startCommand: cd backend && npm run start:render
+    # /vivo solo confirma que el proceso escucha. Se evita /salud a
+    # proposito: consulta la base y un pico de latencia haria fallar el
+    # despliegue aunque el proceso estuviera bien.
+    healthCheckPath: /api/v1/vivo
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TZ
+        value: America/Mexico_City
+
+      # Secreto de firma de tokens: lo genera Render y no se guarda en el repo.
+      - key: JWT_SECRETO
+        generateValue: true
+      - key: JWT_EXPIRA_EN
+        value: 15m
+      - key: JWT_REFRESH_EXPIRA_EN
+        value: 7d
+
+      # Conexion a la base creada arriba (direccion interna de Render).
+      - key: DB_HOST
+        fromDatabase:
+          name: sistema-tickets-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: sistema-tickets-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: sistema-tickets-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: sistema-tickets-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: sistema-tickets-db
+          property: password
+      - key: DB_POOL_MAX
+        value: "10"
+      # auto = sin TLS en la direccion interna de Render y con TLS en la
+      # externa. No cambiar salvo que se sepa por que.
+      - key: DB_SSL
+        value: auto
+
+      # AJUSTAR si la URL real del frontend es distinta (ver arriba).
+      - key: CORS_ORIGENES
+        value: https://sistema-tickets-web.onrender.com
+
+      # Datos de demostracion en el primer arranque (usuarios y tickets de
+      # ejemplo). Solo se cargan si todavia no hay usuarios. Las cuentas demo
+      # tienen una contrasena conocida: poner "false" antes de una entrega
+      # real o cambiar las contrasenas desde la aplicacion.
+      - key: SEMBRAR_DATOS_DEMO
+        value: "true"
+
+      # Evidencias: "auto" usa Cloudinary si existen las tres variables
+      # CLOUDINARY_* y, si no, el disco del servidor, que en el plan gratuito
+      # se BORRA en cada despliegue. Para conservar las fotos, crear una
+      # cuenta gratuita de Cloudinary y agregar en el panel de Render
+      # (Environment): CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY y
+      # CLOUDINARY_API_SECRET.
+      - key: STORAGE_DRIVER
+        value: auto
+
+  # -------------------------------------------------------------------
+  # FRONTEND (sitio estatico)
+  # -------------------------------------------------------------------
+  - type: web
+    name: sistema-tickets-web
+    runtime: static
+    autoDeploy: true
+    buildCommand: cd frontend && npm ci && npm run build
+    staticPublishPath: ./frontend/dist
+    # React Router: cualquier ruta que no sea un archivo se resuelve con
+    # index.html; sin esto, recargar en /tickets/123 daria 404.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    # Cabeceras de seguridad. Render NO lee el archivo "_headers" de Netlify:
+    # se declaran aqui. connect-src incluye *.onrender.com porque el frontend
+    # y la API viven en dominios distintos; sin eso el navegador bloquearia
+    # todas las llamadas a la API y la pantalla quedaria en blanco.
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.onrender.com; font-src 'self' data:; connect-src 'self' https://*.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Permitted-Cross-Domain-Policies
+        value: none
+      # Los archivos de /assets/ llevan hash en el nombre: se pueden cachear
+      # de forma agresiva porque si cambian, cambia el nombre.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # AJUSTAR si la URL real de la API es distinta (ver arriba). Se
+      # incrusta en el bundle durante el build: si cambia, hay que volver a
+      # desplegar el frontend.
+      - key: VITE_API_URL
+        value: https://sistema-tickets-api.onrender.com/api/v1
