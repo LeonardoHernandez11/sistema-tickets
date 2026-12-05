@@ -193,21 +193,21 @@ export default function DetalleTicket() {
     }
   }
 
-  async function confirmarCambioEstado() {
-    if (!modalEstado) return;
+    async function confirmarCambioEstado(cambio = modalEstado) {
+    if (!cambio) return;
 
     setProcesando(true);
     try {
       const respuesta = await serviciosTickets.cambiarEstado(id, {
-        estado: modalEstado.estado,
-        solucion: modalEstado.solucion || undefined,
+        estado: cambio.estado,
+        solucion: cambio.solucion || undefined,
       });
 
       setTicket(respuesta?.datos || ticket);
       setModalEstado(null);
       exito(
-        `Estado actualizado a ${infoEstado(modalEstado.estado).etiqueta}`,
-        modalEstado.estado === 'RESUELTO'
+        `Estado actualizado a ${infoEstado(cambio.estado).etiqueta}`,
+        cambio.estado === 'RESUELTO'
           ? 'Se notifico al solicitante por correo electronico.'
           : null
       );
