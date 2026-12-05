@@ -100,6 +100,44 @@ sufijo aleatorio (por ejemplo `sistema-tickets-api-x7k2.onrender.com`).
 
 ---
 
+## Paso 5 — Correos reales con Brevo (opcional)
+
+El plan gratuito de Render **bloquea el SMTP** (puertos 25, 465 y 587), así que el backend
+envía los correos por la **API HTTP de Brevo** (puerto 443). El plan gratuito de Brevo
+permite 300 correos al día. Sin configurar esto, los correos solo se escriben en los logs.
+
+1. Crea una cuenta en <https://www.brevo.com>. Las cuentas nuevas pasan por una validación
+   que suele ser automática, pero puede tardar.
+2. **Verifica un remitente:** en Brevo, sección de remitentes (*Senders*), agrega el correo
+   desde el que saldrán los mensajes y confírmalo con el código que Brevo te envía.
+3. **Crea una clave de API:** en *SMTP & API* → pestaña *API Keys* → generar clave. Debe ser
+   una clave de **API** (no una clave SMTP). Cópiala y guárdala: no se vuelve a mostrar.
+4. **Prueba en local:** en `backend/.env` escribe
+   ```
+   BREVO_API_KEY=la-clave-que-copiaste
+   EMAIL_FROM=Soporte Tickets <tu-correo-verificado@ejemplo.com>
+   ```
+   reinicia el backend y, en la app, registra un usuario con un correo real tuyo y crea un
+   ticket. Debe llegar un correo (revisa también la carpeta de spam). En el log del backend
+   debe aparecer `Proveedor de correo inicializado` con `"modo":"brevo"`.
+5. **En Render:** servicio `sistema-tickets-api` → *Environment* → agrega `BREVO_API_KEY` y
+   `EMAIL_FROM` con los mismos valores. Render reinicia el servicio al guardar.
+
+Nunca escribas la clave de API en el código ni la subas a GitHub: solo en el `.env` local
+(ignorado por Git) y en el panel de Render.
+
+Si algo falla, el motivo queda en la tabla `notificaciones` (columna del error, estado
+`FALLIDA`) y en los logs:
+
+| Mensaje | Causa |
+|---|---|
+| `Brevo rechazo el envio (HTTP 401)` | La clave de API es incorrecta o no es una clave de API. |
+| `Brevo rechazo el envio (HTTP 400): Sender not valid` | `EMAIL_FROM` no es un remitente verificado en Brevo. |
+| `No se pudo contactar a Brevo` | Sin salida a internet o servicio caído; se puede reintentar. |
+| El correo no llega pero no hay error | Revisa spam. Sin dominio propio autenticado es común. |
+
+---
+
 ## Trabajo en equipo con GitHub
 
 - **GitHub:** el dueño del repositorio invita a los integrantes en *Settings → Collaborators*.
@@ -143,6 +181,7 @@ la **URL externa** de la base (panel de la base → *Connections*).
 | Al recargar `/tickets/123` aparece 404 | Falta la regla `rewrite` del servicio estático (ya viene en `render.yaml`). |
 | No hay usuarios para iniciar sesión | `SEMBRAR_DATOS_DEMO` estaba en `false` en el primer arranque, o ya existían usuarios. Pon `true` mientras no haya usuarios, o regístrate desde la pantalla de registro. |
 | Las imágenes subidas desaparecen | Falta Cloudinary (Paso 4). |
+| Los correos no se envían en Render | Render gratuito bloquea el SMTP; usa Brevo (Paso 5). |
 | Respuestas `429` | Es el limitador de tasa; espera unos minutos. |
 | El primer acceso tarda mucho | El plan gratuito durmió el backend. Espera cerca de un minuto. |
 

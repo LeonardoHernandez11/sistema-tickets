@@ -550,7 +550,8 @@ en **[`docs/DESPLIEGUE-RENDER.md`](docs/DESPLIEGUE-RENDER.md)**.
 | `VITE_API_URL` | Frontend | URL pública de la API + `/api/v1`. Se **incrusta en el bundle durante el build**: si cambia, hay que volver a desplegar el frontend. |
 | `SEMBRAR_DATOS_DEMO` | Backend | `true`: en el primer arranque (sin usuarios) carga cuentas y tickets de ejemplo. |
 | `CLOUDINARY_*` | Backend | Opcionales. Sin ellas, las evidencias se guardan en disco **y se pierden en cada despliegue**. |
-| `SMTP_*` | Backend | Si se omiten, las notificaciones se registran en consola en lugar de enviarse. |
+| `BREVO_API_KEY` / `EMAIL_FROM` | Backend | Correo real vía la API HTTP de Brevo (funciona en el plan gratuito de Render). `EMAIL_FROM` debe ser un remitente verificado en Brevo. Sin ellas, los correos solo se escriben en el log (modo consola). |
+| `SMTP_*` | Backend | Alternativa por SMTP, útil en local. **Render bloquea el SMTP en el plan gratuito.** Se ignora si hay `BREVO_API_KEY`. |
 
 ### Límites del plan gratuito de Render (conviene saberlos)
 

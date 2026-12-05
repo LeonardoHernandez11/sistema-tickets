@@ -148,7 +148,18 @@ const config = {
   },
 
   notificaciones: {
-    remitente: obligatoria('SMTP_FROM', 'no-responder@sistema-tickets.local'),
+    // Remitente de los correos. EMAIL_FROM manda; SMTP_FROM se conserva por
+    // compatibilidad. Admite "correo@dominio.com" o "Nombre <correo@dominio.com>".
+    // Con Brevo debe ser un remitente YA VERIFICADO en la cuenta de Brevo.
+    remitente: obligatoria(
+      'EMAIL_FROM',
+      obligatoria('SMTP_FROM', 'no-responder@sistema-tickets.local')
+    ),
+    // API HTTP de Brevo (https, puerto 443). Es la via que funciona en el plan
+    // gratuito de Render, que bloquea los puertos SMTP 25, 465 y 587.
+    brevo: {
+      apiKey: obligatoria('BREVO_API_KEY', ''),
+    },
     smtp: {
       host: obligatoria('SMTP_HOST', ''),
       puerto: entero('SMTP_PORT', 587),
