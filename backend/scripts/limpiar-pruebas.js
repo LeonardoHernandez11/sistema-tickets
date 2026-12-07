@@ -34,10 +34,8 @@ const logger = require('../src/utils/logger');
  * solo requiera anadir su patron aqui.
  */
 const PATRONES = [
-  // load-test.js: "<titulo> [#1234]"
-  { descripcion: 'Prueba de carga (load-test.js)', patron: '%[#%]' },
-  // smoke-test.js: "Prueba de humo k6 - 1760000000000"
-  { descripcion: 'Prueba de humo (smoke-test.js)', patron: 'Prueba de humo k6 - %' },
+  // Scripts de k6 (01-humo.js y 02-carga.js): "[k6] humo 1760000000000-1234"
+  { descripcion: 'Pruebas de k6 (01-humo.js y 02-carga.js)', patron: '[k6] %' },
   // verificar-api.js: deja un ticket de transiciones (ya borrado logicamente)
   {
     descripcion: 'Verificacion de API (verificar-api.js)',

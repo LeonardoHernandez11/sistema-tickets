@@ -22,9 +22,6 @@
 >   guion de demo paso a paso, las cuatro pruebas que puedes ejecutar en vivo y
 >   las diez preguntas más probables con su respuesta. Para el discurso
 >   comercial, **[`docs/ESTRATEGIA-COMERCIAL-Y-DEFENSA.md`](docs/ESTRATEGIA-COMERCIAL-Y-DEFENSA.md)**.
-> - **Si te preguntan «¿esto escala?»:** lee
->   **[`docs/RENDIMIENTO.md`](docs/RENDIMIENTO.md)** — la medición real con k6,
->   el cuello de botella encontrado y las recomendaciones de escalado.
 > - **Para cerrar el alcance con el profesor:** usa
 >   **[`docs/PREGUNTAS-PARA-EL-PROFESOR.md`](docs/PREGUNTAS-PARA-EL-PROFESOR.md)**
 >   — 68 preguntas organizadas por tema, cada una con el motivo para hacerla y
@@ -50,8 +47,7 @@
 11. [Estrategia comercial y defensa ante cliente hostil](#11-estrategia-comercial-y-defensa-ante-cliente-hostil)
 12. [Guía de archivos y pendientes](docs/GUIA-DE-ARCHIVOS.md) *(documento aparte)*
 13. [Guía de pruebas y demo en vivo](docs/GUIA-DE-PRUEBAS-Y-DEMO.md) *(documento aparte)*
-14. [Informe de rendimiento y escalado](docs/RENDIMIENTO.md) *(documento aparte)*
-15. [Preguntas para el profesor](docs/PREGUNTAS-PARA-EL-PROFESOR.md) *(documento aparte)*
+14. [Preguntas para el profesor](docs/PREGUNTAS-PARA-EL-PROFESOR.md) *(documento aparte)*
 
 ---
 
@@ -607,13 +603,11 @@ sistema-tickets/
 │       ├── paginas/              11 pantallas de la aplicación
 │       └── utilidades/           formato.js (mapas visuales y formateo)
 │
-├── postman/                      Colección + 2 entornos (local y nube)
-├── k6/                           load-test.js (5 escenarios) · smoke-test.js
-│                                 resumen-{tasa,mixto}.json
+├── postman/                      Colección (30 peticiones) + 2 entornos + reporte HTML con Newman
+├── k6/                           01-humo.js · 02-carga.js · 03-defensa.js · comun.js
 └── docs/
     ├── GUIA-DE-ARCHIVOS.md       Qué es y cómo se usa cada archivo + pendientes
     ├── GUIA-DE-PRUEBAS-Y-DEMO.md Guion de demo, pruebas y preguntas del profesor
-    ├── RENDIMIENTO.md            Medición con k6, cuello de botella y escalado
     ├── DESPLIEGUE-RENDER.md      Guía de despliegue en Render (la vigente)
     ├── DESPLIEGUE-NUBE.md        Comparativa genérica de proveedores (referencia)
     ├── PREGUNTAS-PARA-EL-PROFESOR.md  Banco de preguntas para cerrar el alcance
@@ -769,43 +763,41 @@ evidencias con verificación de firma binaria, reportes y notificaciones). Ver
 
 ### Colección de Postman
 
-En `postman/` hay una colección con **9 carpetas y 53 peticiones**, todas con scripts de
-prueba y captura automática de tokens e identificadores.
+En `postman/` hay una colección con **7 carpetas, 30 peticiones y 46 pruebas**: salud,
+autenticación, tickets, comentarios y evidencias, cierre del ticket, reportes y seguridad.
+Las primeras peticiones guardan el token y el id del ticket que usan las siguientes.
 
 ```bash
-# Importar en Postman:
-#   postman/Sistema-Tickets.postman_collection.json
-#   postman/Sistema-Tickets-Local.postman_environment.json   (o ...-Nube...)
+# Desde la aplicación de Postman: importar los tres .json de la carpeta postman/
+#   Sistema-Tickets.postman_collection.json
+#   Sistema-Tickets-Local.postman_environment.json   (o ...-Nube...)
 
-# O ejecutarla por consola, carpeta por carpeta, deteniéndose en el primer fallo:
-cd postman && npm install && npm run ejecutar
+# O por consola, con reporte HTML en postman/reportes/ (con el backend corriendo):
+cd postman
+npm install
+npm run probar          # contra tu computadora
+npm run probar:nube     # contra Render
 ```
 
-Los detalles —incluidas las 11 pruebas de seguridad incluidas— están en
+El detalle de cada carpeta y cómo modificar una prueba están en
 [`postman/README.md`](postman/README.md).
 
-### Pruebas de carga con k6
+### Pruebas con k6
 
-Requiere tener [k6 instalado](https://grafana.com/docs/k6/latest/set-up/install-k6/) y el
-backend en marcha (`npm run dev:backend`).
+Hay tres scripts cortos en `k6/`. Requieren tener
+[k6 instalado](https://grafana.com/docs/k6/latest/set-up/install-k6/) y el backend en marcha
+(`npm run dev:backend`).
 
 ```bash
-k6 run k6/smoke-test.js     # 10 pasos de validación funcional
-k6 run k6/load-test.js      # 5 escenarios concurrentes sobre la creación de tickets
+k6 run k6/01-humo.js        # recorre el flujo principal una vez (unos segundos)
+k6 run k6/02-carga.js       # 10 usuarios simultáneos durante 80 segundos
+k6 run k6/03-defensa.js     # intenta romper la API y verifica que se defiende
 ```
 
-El limitador de tasa distorsiona la medición de capacidad. Para medirla, inicia el backend
-con los límites desactivados (en `backend/.env`: `RATE_LIMIT_MAX=0`,
-`LOGIN_RATE_LIMIT_MAX=0` y `RATE_LIMIT_COSTOSAS_MAX=0`) y vuelve a ponerlos al terminar.
-
-`load-test.js` mide métricas de negocio propias (duración y tasa de éxito de la creación
-de tickets, errores 5xx, respuestas 429) y declara umbrales que hacen **fallar** la prueba
-si la latencia p95 o el porcentaje de error se degradan. Los detalles, y por qué las
-respuestas `429` no deben contarse como fallo, están en [`k6/README.md`](k6/README.md).
-
-**Informe de resultados:** [`k6/REPORTE.md`](k6/REPORTE.md) (versión imprimible en
-[`k6/REPORTE.html`](k6/REPORTE.html)). Resumen: 6.421 peticiones, 3.615 tickets
-creados, 0 errores 5xx y los 15 umbrales cumplidos.
+Para probar contra Render, agrega `-e URL_BASE=https://<tu-api>.onrender.com/api/v1`
+(recomendado solo para `01-humo.js` y `03-defensa.js`). La prueba de carga exige desactivar
+temporalmente los limitadores de peticiones. Todos los detalles están en
+[`k6/README.md`](k6/README.md).
 
 ---
 
