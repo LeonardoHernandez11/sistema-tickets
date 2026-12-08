@@ -1,262 +1,245 @@
-# Sistema de Tickets — Helpdesk Empresarial
+# Sistema de Tickets
 
-> Aplicación web completa para la gestión de incidencias y solicitudes de soporte.
-> Los usuarios levantan tickets con evidencia adjunta; los agentes y administradores
-> los atienden, resuelven y explotan en reportes PDF/Excel, con notificación
-> automática al solicitante cuando el ticket pasa a **RESUELTO**.
+**Mesa de ayuda (help desk) web para registrar, atender y dar seguimiento a solicitudes e incidencias de TI.**
 
-**Stack:** Node.js 22 · Express 4 · PostgreSQL 16 · React 18 · Vite 5 · Tailwind CSS 3 · Render
-
-> ### ¿Primera vez en el proyecto?
->
-> - **Para levantarlo y probarlo:** salta directo a la sección
->   [4. Puesta en marcha local](#4-puesta-en-marcha-local-sin-docker).
->   Necesitas Node.js, PostgreSQL y unos pocos comandos (sin Docker ni archivos `.bat`).
-> - **Para publicarlo en internet:** sección [5. Despliegue en Render](#5-despliegue-en-render).
-> - **Para entender qué es cada archivo:** lee
->   **[`docs/GUIA-DE-ARCHIVOS.md`](docs/GUIA-DE-ARCHIVOS.md)** — explica los 133
->   archivos uno por uno, traza el recorrido completo de una petición y lista lo
->   que queda pendiente.
-> - **Para preparar la sustentación:** lee
->   **[`docs/GUIA-DE-PRUEBAS-Y-DEMO.md`](docs/GUIA-DE-PRUEBAS-Y-DEMO.md)** — el
->   guion de demo paso a paso, las cuatro pruebas que puedes ejecutar en vivo y
->   las diez preguntas más probables con su respuesta. Para el discurso
->   comercial, **[`docs/ESTRATEGIA-COMERCIAL-Y-DEFENSA.md`](docs/ESTRATEGIA-COMERCIAL-Y-DEFENSA.md)**.
-> - **Para cerrar el alcance con el profesor:** usa
->   **[`docs/PREGUNTAS-PARA-EL-PROFESOR.md`](docs/PREGUNTAS-PARA-EL-PROFESOR.md)**
->   — 68 preguntas organizadas por tema, cada una con el motivo para hacerla y
->   con lo que el proyecto ya tiene para responderla.
+React · Node.js · Express · PostgreSQL · Render
 
 ---
 
-## Tabla de contenidos
+## Aplicación en línea
 
-1. [Descripción del proyecto](#1-descripción-del-proyecto)
-2. [Características principales](#2-características-principales)
-3. [Diagramas](#3-diagramas)
-   - [3.1 Diagrama de casos de uso](#31-diagrama-de-casos-de-uso-usuarios-vs-administradores)
-   - [3.2 Diagrama de arquitectura de componentes](#32-diagrama-de-arquitectura-de-componentes)
-   - [3.3 Diagrama entidad-relación (ERD)](#33-diagrama-entidad-relación-erd)
-4. [Puesta en marcha local (sin Docker)](#4-puesta-en-marcha-local-sin-docker)
-5. [Despliegue en la nube](#5-despliegue-en-la-nube)
-6. [Estructura del repositorio](#6-estructura-del-repositorio)
-7. [Referencia de la API](#7-referencia-de-la-api)
-8. [Pruebas](#8-pruebas)
-9. [Credenciales de demostración](#9-credenciales-de-demostración)
-10. [Decisiones de arquitectura](#10-decisiones-de-arquitectura-solid-kiss-dry)
-11. [Estrategia comercial y defensa ante cliente hostil](#11-estrategia-comercial-y-defensa-ante-cliente-hostil)
-12. [Guía de archivos y pendientes](docs/GUIA-DE-ARCHIVOS.md) *(documento aparte)*
-13. [Guía de pruebas y demo en vivo](docs/GUIA-DE-PRUEBAS-Y-DEMO.md) *(documento aparte)*
-14. [Preguntas para el profesor](docs/PREGUNTAS-PARA-EL-PROFESOR.md) *(documento aparte)*
-
----
-
-## 1. Descripción del proyecto
-
-El **Sistema de Tickets** es una plataforma de *helpdesk* que digitaliza el ciclo de vida
-completo de una incidencia técnica o solicitud de servicio, desde que un usuario la reporta
-hasta que se cierra y se contabiliza en los indicadores del área de soporte.
-
-El problema que resuelve es concreto: en muchas organizaciones las solicitudes llegan por
-correo, mensajería instantánea o de viva voz. Eso produce tres fallas predecibles —
-**se pierden casos**, **no hay trazabilidad** de quién atendió qué y **no existen métricas**
-para saber si el equipo cumple sus acuerdos de nivel de servicio (SLA). El sistema ataca
-las tres: cada solicitud se convierte en un ticket con folio único e inmutable, cada cambio
-queda en una bitácora de auditoría que no puede desactivarse, y cada cierre alimenta vistas
-analíticas listas para reportar.
-
-### Tres perfiles de usuario
-
-| Rol | Alcance |
+| | Dirección |
 |---|---|
-| **SOLICITANTE** | Crea tickets, adjunta evidencia, conversa en el ticket y ve **solo los suyos**. |
-| **AGENTE** | Ve el catálogo completo, se autoasigna tickets, cambia estados, deja notas internas y resuelve. |
-| **ADMINISTRADOR** | Todo lo anterior más la gestión de usuarios, categorías y SLA, asignación de responsables, reportes y reintento de la cola de notificaciones. |
+| **Aplicación web** | https://sistema-tickets-web-41lx.onrender.com |
+| **API** | https://sistema-tickets-api-kzwj.onrender.com/api/v1 |
+| **Estado del servicio** | https://sistema-tickets-api-kzwj.onrender.com/api/v1/salud |
+
+> El servidor está en el plan gratuito de Render y **se duerme tras 15 minutos sin visitas**. La primera carga después de un rato puede tardar cerca de un minuto; es normal.
+
+### Cuentas de demostración
+
+Todas usan la contraseña **`Demo2026#Tickets`**.
+
+| Rol | Correo | Nombre |
+|---|---|---|
+| Administrador | `admin@sistema-tickets.local` | Ana Torres Rivera |
+| Agente | `agente1@sistema-tickets.local` | Carlos Méndez López |
+| Agente | `agente2@sistema-tickets.local` | Lucía Fernández Soto |
+| Solicitante | `usuario1@sistema-tickets.local` | Miguel Ángel Rojas |
+| Solicitante | `usuario2@sistema-tickets.local` | Sofía Ramírez Díaz |
+| Solicitante | `usuario3@sistema-tickets.local` | Jorge Villalobos Cruz |
+
+Estos correos son ficticios: no reciben mensajes. Para probar las notificaciones por correo, **regístrate en la aplicación con un correo real tuyo**.
+
+---
+
+## Contenido
+
+1. [¿De qué trata?](#1-de-qué-trata)
+2. [¿Qué hace?](#2-qué-hace)
+3. [Tecnologías](#3-tecnologías)
+4. [Diagramas](#4-diagramas)
+5. [Cómo ejecutarlo en tu computadora](#5-cómo-ejecutarlo-en-tu-computadora)
+6. [Despliegue en Render](#6-despliegue-en-render)
+7. [Pruebas](#7-pruebas)
+8. [Seguridad](#8-seguridad)
+9. [Referencia de la API](#9-referencia-de-la-api)
+10. [Estructura del repositorio](#10-estructura-del-repositorio)
+11. [Solución de problemas](#11-solución-de-problemas)
+
+---
+
+## 1. ¿De qué trata?
+
+En una organización, los problemas de tecnología (una impresora que no imprime, un acceso bloqueado, una VPN que falla, un equipo nuevo por solicitar) suelen reportarse por chat o por correo, sin seguimiento: nadie sabe quién lo atiende, en qué va ni cuánto debería tardar.
+
+**Sistema de Tickets** convierte cada solicitud en un *ticket* con folio único (por ejemplo `TK-2026-000042`), un estado, un responsable, un historial de cambios y una **fecha límite de atención (SLA)**. Quien reporta puede ver cómo avanza su solicitud y recibe avisos por correo; el equipo de soporte trabaja con orden y puede medir su desempeño.
+
+### Quién usa el sistema
+
+| Rol | Qué hace |
+|---|---|
+| **Solicitante** | Se registra, crea tickets, adjunta evidencias, comenta y sigue el avance de **sus propios** tickets. Puede cancelarlos o cerrarlos cuando están resueltos. |
+| **Agente de soporte** | Ve **todos** los tickets, se asigna los que va a atender, cambia su estado, deja notas internas, consulta el panel de indicadores y genera reportes. |
+| **Administrador** | Todo lo que hace un agente, más: asignar cualquier agente, gestionar usuarios y roles, administrar categorías y sus tiempos de SLA, y reintentar notificaciones fallidas. |
+
+### Tiempos de atención (SLA)
+
+Cada categoría define las horas comprometidas para resolver un ticket. Al crearlo, el sistema calcula su fecha límite sumando esas horas a la fecha de creación (48 horas si el ticket no tiene categoría). Un ticket sin resolver que pasa su fecha límite se marca como **vencido**.
+
+| Categoría | Horas de SLA |
+|---|---|
+| Red e Internet | 8 |
+| Base de Datos | 12 |
+| Correo Electrónico | 12 |
+| Accesos y Cuentas | 16 |
+| Hardware | 24 |
+| Software | 48 |
+| Solicitud de Servicio | 120 |
 
 ### Ciclo de vida de un ticket
 
-```
-NUEVO ──▶ ABIERTO ──▶ EN_PROGRESO ──▶ RESUELTO ──▶ CERRADO
-   │          │            │  ▲           │
-   │          │            ▼  │           │  (reabrir)
-   │          └──▶ EN_ESPERA ─┘           └──▶ EN_PROGRESO
-   └──────────────▶ CANCELADO
-```
+Un ticket solo puede pasar de un estado a otro siguiendo las transiciones del diagrama de la [sección 4.4](#44-estados-de-un-ticket); cualquier otra devuelve un error `409`. Además:
 
-Las transiciones **no son libres**: están declaradas explícitamente en un mapa
-(`TRANSICIONES_PERMITIDAS`) y cualquier intento fuera de él devuelve **HTTP 409**.
-Esto es lo que impide que un cliente hostil deje el sistema en un estado inconsistente.
+- Para marcar un ticket como **RESUELTO** es obligatorio registrar la solución aplicada (mínimo 10 caracteres). El solicitante la recibe por correo.
+- El solicitante no puede marcar un ticket como RESUELTO, EN_PROGRESO ni EN_ESPERA: eso corresponde al personal de soporte. Sí puede **cancelar** o **cerrar** su propio ticket.
+- Los tickets **CERRADO** y **CANCELADO** son finales: no admiten más cambios de estado ni comentarios, y la interfaz ya no permite editarlos ni adjuntarles evidencias.
 
 ---
 
-## 2. Características principales
+## 2. ¿Qué hace?
 
-- **Autenticación JWT con rotación de refresh tokens.** Los refresh tokens se guardan
-  únicamente como *hash*; si la base de datos se filtra, los tokens robados no son utilizables.
-- **Autorización por fila.** Un solicitante que adivina el UUID de un ticket ajeno recibe
-  **404, no 403**: el sistema no revela ni siquiera que el recurso existe.
-- **Máquina de estados explícita** con validación en el servicio y respaldo en la base de datos.
-- **Bitácora de auditoría inmutable** alimentada por *trigger* de PostgreSQL, de modo que
-  incluso una escritura directa por SQL queda registrada.
-- **Folio legible autogenerado** (`TK-2026-000001`) mediante secuencia de base de datos,
-  lo que elimina la condición de carrera que tendría una generación en JavaScript.
-- **Cálculo automático de SLA** a partir de las horas comprometidas de la categoría.
-- **Carga de evidencia** con validación de tipo MIME **y** de *magic numbers* binarios
-  (un ejecutable renombrado a `.png` es rechazado), cuota por ticket y hash SHA-256.
-- **Evidencias en Cloudinary** (opcional, activado por variables de entorno). Sin
-  credenciales se guardan en disco; con credenciales, sobreviven a los
-  redespliegues de la nube, donde el sistema de archivos es efímero.
-- **Notificaciones por correo y SMS** con patrón *outbox*: el aviso se persiste antes de
-  enviarse, de modo que una caída del proveedor no pierde la notificación.
-- **Reportes en PDF y Excel** con patrón *Strategy* (generadores intercambiables).
-- **Frontend sin dependencias de gráficas**: las visualizaciones son SVG escritos a mano.
+| Función | Detalle |
+|---|---|
+| **Cuentas y sesión** | Registro, inicio y cierre de sesión (también en todos los dispositivos), cambio de contraseña. Sesión con token de acceso de 15 minutos que se renueva solo durante 7 días. |
+| **Tickets** | Crear, listar con filtros y paginación, ver detalle, editar, cambiar estado, asignar agente y eliminar (borrado lógico: no se pierde el registro). Cada cambio queda en el **historial**. |
+| **Comentarios** | Comentarios públicos, visibles para el solicitante, y **notas internas** que solo ve el personal de soporte. |
+| **Evidencias** | Se adjuntan imágenes (PNG, JPG, GIF), PDF y documentos (TXT, CSV, ZIP, DOCX, XLSX). Hasta 5 archivos por envío, 10 MB cada uno y 50 MB por ticket. Se guardan en **Cloudinary**. El sistema verifica el contenido real del archivo (no solo su extensión) e ignora duplicados. |
+| **Notificaciones por correo** | Se envían con **Brevo** cuando alguien se registra, se crea un ticket, se asigna un agente, se publica un comentario y se resuelve un ticket. Si el usuario tiene teléfono, la resolución también puede enviarse por SMS (Twilio, opcional). Cada envío queda registrado, y los fallidos pueden reintentarse. |
+| **Panel de indicadores** | Total de tickets, resueltos, pendientes, vencidos, tiempo promedio de resolución y porcentaje de cumplimiento de SLA, con gráficas por estado, prioridad, categoría, tendencia en el tiempo y desempeño por agente. |
+| **Reportes PDF y Excel** | Tres tipos (gestión general, desempeño por agente y detalle de tickets) para el periodo elegido. Si no hay datos, el archivo se genera igual, con las tablas vacías y un aviso. |
+| **Administración** | Alta, edición y baja de usuarios y roles; categorías con su SLA. |
 
 ---
 
-## 3. Diagramas
+## 3. Tecnologías
 
-### 3.1 Diagrama de casos de uso (usuarios vs. administradores)
+| Capa | Tecnología |
+|---|---|
+| Interfaz | React 18, React Router 6, Tailwind CSS, Vite |
+| API | Node.js 20 o superior, Express 4 |
+| Base de datos | PostgreSQL (con extensiones `pgcrypto` y `unaccent`) |
+| Seguridad | JWT, bcrypt, Helmet, CORS, validación con Zod |
+| Archivos | Cloudinary (o disco local si no está configurado) |
+| Correo y SMS | Brevo (API HTTPS), Twilio (opcional) |
+| Reportes | pdfkit y exceljs |
+| Pruebas | Jest, Postman + Newman, k6 |
+| Despliegue | Render (GitHub → despliegue automático) |
+
+---
+
+## 4. Diagramas
+
+### 4.1 Casos de uso
+
+Qué puede hacer cada rol. El administrador incluye todo lo del agente y suma las funciones de administración.
 
 ```mermaid
 flowchart LR
     subgraph Actores
-        direction TB
         SOL(["👤 Solicitante"])
         AGE(["🧑‍💻 Agente de soporte"])
         ADM(["🛡️ Administrador"])
     end
 
     subgraph Sistema["Sistema de Tickets"]
-        direction TB
-        CU1["Registrarse / Iniciar sesión"]
-        CU2["Crear ticket"]
-        CU3["Adjuntar evidencia<br/>(capturas, PDF, logs)"]
-        CU4["Consultar sus propios tickets"]
-        CU5["Comentar en el ticket"]
-        CU6["Recibir notificación<br/>al pasar a RESUELTO"]
+        CU1["Registrarse"]
+        CU5["Consultar sus propios tickets"]
+        CU7["Cancelar o cerrar su ticket"]
 
-        CU7["Ver el catálogo completo de tickets"]
-        CU8["Autoasignarse un ticket"]
-        CU9["Cambiar estado del ticket"]
-        CU10["Dejar notas internas<br/>(invisibles al solicitante)"]
-        CU11["Consultar tablero de KPIs"]
+        CU2["Iniciar y cerrar sesión"]
+        CU3["Crear ticket"]
+        CU4["Adjuntar evidencias<br/>(imágenes, PDF, documentos)"]
+        CU6["Comentar en el ticket"]
+        CU9["Consultar el historial del ticket"]
+        CU8["Recibir notificaciones por correo"]
 
-        CU12["Gestionar usuarios y roles"]
-        CU13["Gestionar categorías y SLA"]
-        CU14["Asignar agente a un ticket"]
+        CU10["Consultar todos los tickets"]
+        CU11["Cambiar el estado del ticket"]
+        CU12["Autoasignarse un ticket"]
+        CU13["Dejar notas internas<br/>(invisibles al solicitante)"]
+        CU14["Consultar el panel de indicadores"]
         CU15["Generar reportes PDF / Excel"]
-        CU16["Reintentar notificaciones fallidas"]
-        CU17["Auditar historial de cambios"]
+
+        CU16["Asignar cualquier agente<br/>a un ticket"]
+        CU17["Gestionar usuarios y roles"]
+        CU18["Gestionar categorías y SLA"]
+        CU19["Reintentar notificaciones fallidas"]
     end
 
     SOL --> CU1
+    SOL --> CU5
+    SOL --> CU7
     SOL --> CU2
     SOL --> CU3
     SOL --> CU4
-    SOL --> CU5
     SOL --> CU6
+    SOL --> CU9
+    SOL --> CU8
 
-    AGE --> CU1
     AGE --> CU2
     AGE --> CU3
-    AGE --> CU5
-    AGE --> CU7
-    AGE --> CU8
+    AGE --> CU4
+    AGE --> CU6
     AGE --> CU9
+    AGE --> CU8
     AGE --> CU10
     AGE --> CU11
-    AGE --> CU17
+    AGE --> CU12
+    AGE --> CU13
+    AGE --> CU14
+    AGE --> CU15
 
-    ADM --> CU7
-    ADM --> CU9
-    ADM --> CU11
-    ADM --> CU12
-    ADM --> CU13
-    ADM --> CU14
-    ADM --> CU15
+    ADM -.->|"incluye todo lo del agente"| AGE
     ADM --> CU16
     ADM --> CU17
+    ADM --> CU18
+    ADM --> CU19
 ```
 
-> **Lectura del diagrama.** Los casos de uso se agrupan por actor en tres bloques: el
-> solicitante solo alcanza los seis primeros; el agente añade la operación del catálogo
-> completo (ver, asignarse, cambiar estado, notas internas); el administrador es el único
-> que llega a la configuración del sistema, la reportería y la gestión de la cola de
-> notificaciones. Esto refleja la herencia de permisos
-> (`ADMINISTRADOR ⊃ AGENTE ⊃ SOLICITANTE`), que el backend hace cumplir con el
-> middleware de autorización — el frontend solo oculta los botones que no aplican.
+### 4.2 Arquitectura
 
----
-
-### 3.2 Diagrama de arquitectura de componentes
+El navegador descarga la interfaz del sitio estático y se comunica con la API por HTTPS. La API se organiza en capas (rutas, middlewares, controladores, servicios y repositorios) y solo los repositorios escriben SQL. Las evidencias, los correos y los SMS salen hacia servicios externos.
 
 ```mermaid
 flowchart TB
-    subgraph Cliente["Capa de presentación — navegador"]
-        direction TB
-        UI["React 18 + Vite<br/>Tailwind CSS"]
-        CTX["Context API<br/>AuthContext · AvisosContext"]
-        APICLI["Cliente HTTP<br/>(reintento automático en 401)"]
-        UI --> CTX
+    subgraph Navegador["Navegador del usuario"]
+        UI["React 18 + Vite + Tailwind CSS<br/>Context API: sesión y avisos"]
+        APICLI["Cliente HTTP<br/>(renueva el token al recibir 401)"]
         UI --> APICLI
     end
 
-    subgraph Servidor["Servidor (Render o equipo local)"]
-        direction TB
-        NGINX["Sitio estático<br/>(CDN de Render o Vite en local)"]
+    subgraph Render["Render"]
+        WEB["Sitio estático<br/>(frontend compilado)"]
 
-        subgraph Backend["Backend Node.js / Express"]
-            direction TB
-            ROUTES["Rutas<br/>(declaración de endpoints)"]
-            MW["Middlewares<br/>auth · validación Zod · rate limit · error"]
-            CTRL["Controladores<br/>(traducen HTTP ⇄ dominio)"]
+        subgraph API["Servicio web: Node.js + Express"]
+                ROUTES["Rutas<br/>(declaración de endpoints)"]
+            MW["Middlewares<br/>JWT · validación Zod · límite de peticiones · errores"]
+            CTRL["Controladores<br/>(traducen HTTP a dominio)"]
             SVC["Servicios<br/>(reglas de negocio)"]
-            REPO["Repositorios<br/>(único punto que habla SQL)"]
+            REPO["Repositorios<br/>(único punto que escribe SQL)"]
+            GEN["Generadores de reporte<br/>pdfkit · exceljs"]
+            NOTI["Notificaciones<br/>correo · SMS"]
+            ALM["Almacenamiento de evidencias"]
+            CONT["Contenedor de dependencias<br/>(Composition Root)"]
+
             ROUTES --> MW --> CTRL --> SVC --> REPO
+            SVC --> GEN
+            SVC --> NOTI
+            SVC --> ALM
         end
 
-        subgraph Core["Núcleo transversal"]
-            direction TB
-            CONT["Contenedor de inyección<br/>(Composition Root)"]
-            CFG["Configuración<br/>env · constantes · pool"]
-            ERR["AppError · ApiResponse<br/>asyncHandler · logger"]
-        end
-
-        subgraph Adaptadores["Adaptadores de salida"]
-            direction TB
-            GEN["Generadores de reporte<br/>PDF (pdfkit) · Excel (exceljs)"]
-            NOTI["Proveedores de notificación<br/>correo (nodemailer) · SMS"]
-        end
-
-        DB[("PostgreSQL 16<br/>8 tablas · 5 ENUM<br/>5 triggers · 2 vistas")]
-        FILES[["Volumen de evidencias<br/>/app/uploads"]]
+        DB[("PostgreSQL gestionado<br/>8 tablas · 5 ENUM · 5 triggers · 2 vistas")]
     end
 
-    APICLI -->|"HTTP/JSON + JWT"| NGINX
-    NGINX -->|"/api/v1/*"| ROUTES
-    NGINX -->|"/*"| UI
+    subgraph Externos["Servicios externos"]
+        CLD["Cloudinary<br/>archivos de evidencia"]
+        BREVO["Brevo<br/>correo por API HTTPS"]
+        TWILIO["Twilio<br/>SMS (opcional)"]
+    end
+
+    UI -.->|"descarga la aplicación"| WEB
+    APICLI -->|"HTTPS · JSON + JWT · CORS"| ROUTES
     REPO -->|"SQL parametrizado"| DB
-    SVC --> GEN
-    SVC --> NOTI
-    REPO --> FILES
-    CONT -.->|"instancia y conecta"| CTRL
-    CONT -.-> SVC
-    CONT -.-> REPO
-    CONT -.-> GEN
-    CONT -.-> NOTI
-    CFG -.-> Core
+    ALM -->|"sube y descarga"| CLD
+    NOTI -->|"envía correos"| BREVO
+    NOTI -->|"envía SMS"| TWILIO
+    CONT -.->|"instancia y conecta las capas"| CTRL
 ```
 
-> **Lectura del diagrama.** El flujo de una petición desciende siempre en el mismo orden:
-> `Rutas → Middlewares → Controladores → Servicios → Repositorios → PostgreSQL`. Ninguna
-> capa se salta a la siguiente. El **Contenedor de inyección** (línea punteada) es el único
-> punto del sistema donde se instancian objetos concretos: es lo que permite que los
-> servicios dependan de *interfaces* y no de implementaciones, y que las pruebas unitarias
-> inyecten dobles sin tocar una base de datos real.
+### 4.3 Modelo de datos
 
----
-
-### 3.3 Diagrama entidad-relación (ERD)
+Ocho tablas. Las vistas `vista_resumen_tickets` y `vista_desempeno_agentes` resumen la información para reportes, y los triggers mantienen las fechas y el historial.
 
 ```mermaid
 erDiagram
@@ -318,7 +301,7 @@ erDiagram
         uuid comentario_id FK
         varchar nombre_original
         varchar nombre_almacenado UK
-        varchar ruta_relativa
+        varchar ruta_relativa "ruta en disco o URL de Cloudinary"
         varchar mime_type
         bigint tamano_bytes
         varchar hash_sha256 "deduplicacion e integridad"
@@ -377,59 +360,59 @@ erDiagram
     COMENTARIOS ||--o{ ADJUNTOS : "ilustra (opcional)"
 ```
 
-**Notas de integridad del modelo**
+### 4.4 Estados de un ticket
 
-- `USUARIOS` participa **dos veces** en `TICKETS` (`solicitante_id` y `agente_id`): son dos
-  relaciones distintas con la misma tabla, lo que exige alias explícitos en cada `JOIN`.
-- `TICKETS.eliminado_en` implementa **borrado lógico**: nada se destruye, para no romper
-  la trazabilidad histórica ni las estadísticas de periodos cerrados.
-- Las claves foráneas usan `ON DELETE RESTRICT` hacia `USUARIOS` (no se puede borrar a
-  quien tiene historial) y `ON DELETE CASCADE` desde `TICKETS` hacia sus hijos.
-- Los **5 tipos ENUM** (`rol_usuario`, `estado_ticket`, `prioridad_ticket`,
-  `canal_notificacion`, `estado_notificacion`) delegan la validación al motor, lo que
-  hace imposible insertar un estado inexistente incluso desde `psql`.
+Transiciones permitidas. `CERRADO` y `CANCELADO` son estados finales.
 
-**Objetos programables de la base de datos**
-
-| Objeto | Tipo | Responsabilidad |
-|---|---|---|
-| `fn_generar_codigo_ticket` | Trigger `BEFORE INSERT` | Asigna el folio `TK-AAAA-000000` sin condiciones de carrera. |
-| `fn_calcular_sla_ticket` | Trigger `BEFORE INSERT` | Fija `fecha_limite_sla` según `categorias.sla_horas`. |
-| `fn_registrar_historial_ticket` | Trigger `AFTER INSERT/UPDATE` | Alimenta la bitácora inmutable. |
-| `fn_set_actualizado_en` | Trigger `BEFORE UPDATE` | Mantiene `actualizado_en` en categorías y tickets. |
-| `vista_desempeno_agentes` | Vista | KPIs por agente: carga, resoluciones, tiempo medio y cumplimiento de SLA. |
-| `vista_resumen_tickets` | Vista | Conteos agregados por estado y prioridad para el tablero. |
+```mermaid
+stateDiagram-v2
+    [*] --> NUEVO
+    NUEVO --> ABIERTO
+    NUEVO --> EN_PROGRESO
+    NUEVO --> CANCELADO
+    ABIERTO --> EN_PROGRESO
+    ABIERTO --> EN_ESPERA
+    ABIERTO --> RESUELTO
+    ABIERTO --> CANCELADO
+    EN_PROGRESO --> ABIERTO
+    EN_PROGRESO --> EN_ESPERA
+    EN_PROGRESO --> RESUELTO
+    EN_PROGRESO --> CANCELADO
+    EN_ESPERA --> EN_PROGRESO
+    EN_ESPERA --> RESUELTO
+    EN_ESPERA --> CANCELADO
+    RESUELTO --> CERRADO
+    RESUELTO --> EN_PROGRESO
+    CERRADO --> [*]
+    CANCELADO --> [*]
+```
 
 ---
 
-## 4. Puesta en marcha local (sin Docker)
+## 5. Cómo ejecutarlo en tu computadora
 
-### Requisitos previos
+### Requisitos
 
 | Herramienta | Versión | Cómo comprobarla |
 |---|---|---|
-| **Node.js** | 20 o superior (recomendado 22) | `node -v` |
-| **PostgreSQL** | 14 o superior | `psql --version` |
-| **Git** | cualquiera | `git --version` |
+| Node.js | 20 o superior | `node -v` |
+| PostgreSQL | 14 o superior | `psql --version` |
+| Git | cualquiera | `git --version` |
 
-No se necesita Docker. PostgreSQL se instala como cualquier programa (en Windows, el
-instalador de <https://www.postgresql.org/download/> incluye pgAdmin y la consola `psql`).
+PostgreSQL se instala como cualquier programa (en Windows, el instalador de https://www.postgresql.org/download/windows/ incluye pgAdmin). Si `psql --version` no se reconoce, puedes crear la base desde pgAdmin, como se indica en el paso 2.
 
 ### Paso a paso
 
-**1. Clonar el repositorio y entrar a la carpeta**
+**1. Clonar el repositorio**
 
 ```bash
 git clone <url-del-repositorio> sistema-tickets
 cd sistema-tickets
 ```
 
-> Si `cd` dice que la ruta no existe, casi siempre es porque contiene **espacios**
-> (por ejemplo `C:\Mis Documentos\sistema-tickets`). Escríbela entre comillas:
-> `cd "C:\Mis Documentos\sistema-tickets"`.
+Si la ruta tiene espacios, escríbela entre comillas: `cd "C:\Mis Documentos\sistema-tickets"`.
 
-**2. Crear la base de datos y su usuario** (una sola vez). Abre `psql` como administrador
-(`psql -U postgres`) o la pestaña *Query Tool* de pgAdmin y ejecuta:
+**2. Crear la base de datos** (una sola vez). En `psql` como administrador, o en la *Query Tool* de pgAdmin, ejecuta **cada línea por separado**:
 
 ```sql
 CREATE USER tickets_user WITH PASSWORD 'tickets_pass';
@@ -439,15 +422,14 @@ CREATE DATABASE tickets_db OWNER tickets_user;
 **3. Crear el archivo de variables de entorno del backend**
 
 ```bash
-# Windows (PowerShell)
-Copy-Item backend/.env.example backend/.env
+# Windows (PowerShell o CMD)
+copy backend\.env.example backend\.env
 
 # macOS / Linux
 cp backend/.env.example backend/.env
 ```
 
-Los valores por defecto ya coinciden con el paso 2. El archivo `.env` está en
-`.gitignore`: nunca se sube a GitHub.
+Los valores por defecto ya coinciden con el paso 2. El archivo `.env` está en `.gitignore`: nunca se sube a GitHub.
 
 **4. Instalar las dependencias** (desde la raíz del repositorio)
 
@@ -459,416 +441,274 @@ npm run instalar
 
 ```bash
 npm run db:init     # crea el esquema si la base está vacía (seguro de repetir)
-npm run db:seed     # usuarios de ejemplo y 12 tickets (seguro de repetir)
+npm run db:seed     # usuarios, categorías y tickets de ejemplo (seguro de repetir)
 ```
 
 **6. Arrancar la aplicación** (dos terminales abiertas en la raíz del repositorio)
 
 ```bash
-# Terminal 1 - API en http://localhost:4000
+# Terminal 1: API en http://localhost:4000
 npm run dev:backend
 
-# Terminal 2 - Interfaz en http://localhost:5173
+# Terminal 2: interfaz en http://localhost:5173
 npm run dev:frontend
 ```
 
-Abre <http://localhost:5173> e inicia sesión con una de las cuentas de la
-[sección 9](#9-credenciales-de-demostración). Para detener cada proceso: **Ctrl + C**
-en su terminal.
+Abre http://localhost:5173 e inicia sesión con una de las [cuentas de demostración](#cuentas-de-demostración). Para detener cada proceso, presiona **Ctrl + C** en su terminal.
 
-> Los atajos `npm run ...` de la raíz solo llaman a los scripts de `backend/` y
-> `frontend/`. Si prefieres, entra a cada carpeta y ejecuta `npm install` y `npm run dev`.
-
-### Servicios disponibles
-
-| Servicio | URL | Descripción |
-|---|---|---|
-| **Aplicación web** | http://localhost:5173 | Interfaz React (servidor de desarrollo de Vite). |
-| **API REST** | http://localhost:4000/api/v1 | Punto de entrada del backend. |
-| **Estado del servicio** | http://localhost:4000/api/v1/salud | Comprueba backend **y** conexión a la base de datos. |
+| Servicio | Dirección |
+|---|---|
+| Aplicación web | http://localhost:5173 |
+| API | http://localhost:4000/api/v1 |
+| Estado del servicio (incluye la base de datos) | http://localhost:4000/api/v1/salud |
 
 En desarrollo, Vite reenvía las llamadas `/api` al backend, por lo que no hay problemas de CORS.
 
-### Comandos útiles
+### Variables de entorno del backend
 
-```bash
-npm test                 # pruebas automatizadas del backend (desde la raíz)
-npm run db:seed          # volver a cargar los datos de demostración
-npm --prefix backend run db:admin   # crear/restablecer el administrador por defecto
+Se definen en `backend/.env` (plantilla en `backend/.env.example`).
 
-# Empezar de cero con la base de datos (BORRA todo): en psql como administrador
-#   DROP DATABASE tickets_db;
-#   CREATE DATABASE tickets_db OWNER tickets_user;
-# y después:  npm run db:init && npm run db:seed
-```
-
-### Problemas frecuentes
-
-| Síntoma | Causa y solución |
+| Variable | Para qué sirve |
 |---|---|
-| `ECONNREFUSED 127.0.0.1:5432` | PostgreSQL no está en ejecución. Inicia el servicio (en Windows: *Servicios* → `postgresql-x64-...` → Iniciar). |
-| `password authentication failed for user "tickets_user"` | `DB_PASSWORD` de `backend/.env` no coincide con la contraseña del paso 2. |
-| `permission denied to create extension` | Una sola vez, como administrador: `\c tickets_db` y luego `CREATE EXTENSION pgcrypto; CREATE EXTENSION unaccent;` |
-| La interfaz abre pero todo falla o queda en blanco | El backend no está corriendo: revisa la terminal 1 y <http://localhost:4000/api/v1/vivo>. |
-| `EADDRINUSE` (puerto 4000 o 5173 ocupado) | Otro programa usa ese puerto. Ciérralo o cambia `PORT` en `backend/.env`. |
-| Respuestas `429` al probar mucho | Es el limitador de tasa. Detén el backend (Ctrl + C) y vuelve a iniciarlo: los contadores viven en memoria. |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Conexión a PostgreSQL. |
+| `DB_SSL` | `auto` por defecto: sin TLS en `localhost` y en la red interna de Render, con TLS en bases remotas. |
+| `JWT_SECRETO` | Clave para firmar los tokens. En producción es obligatoria. |
+| `CORS_ORIGENES` | Direcciones desde las que se acepta la interfaz (por ejemplo `http://localhost:5173`). |
+| `SEMBRAR_DATOS_DEMO` | `true`: al crear una base vacía, carga también las cuentas y tickets de ejemplo. |
+| `BREVO_API_KEY`, `EMAIL_FROM` | Correo real con Brevo. `EMAIL_FROM` debe ser un remitente verificado en Brevo. Sin ellas, los correos solo se escriben en el log. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Almacenamiento de evidencias. Sin ellas se usa el disco local. |
+| `RATE_LIMIT_MAX`, `LOGIN_RATE_LIMIT_MAX`, `RATE_LIMIT_COSTOSAS_MAX` | Límites de peticiones (`0` los desactiva; solo para pruebas de carga). |
+
+La interfaz usa `VITE_API_URL` solo cuando el frontend y la API están en dominios distintos (en Render). En local se deja vacía.
 
 ---
 
-## 5. Despliegue en Render
+## 6. Despliegue en Render
 
-El repositorio incluye un [`render.yaml`](render.yaml) (Blueprint) que crea **tres recursos**:
-una base PostgreSQL, el backend (Node, sin Docker) y el frontend (sitio estático). Render
-se conecta a GitHub: **cada `git push` a la rama principal despliega solo**.
+El archivo [`render.yaml`](render.yaml) describe todo lo que Render debe crear. Render se conecta a GitHub: **cada `git push` a la rama `main` vuelve a desplegar el sistema automáticamente**.
 
-1. Sube el proyecto a GitHub.
-2. En Render: **New + → Blueprint →** elige el repositorio **→ Apply**.
-3. Espera a que terminen los tres recursos y revisa las dos URLs marcadas con `AJUSTAR`
-   en `render.yaml` (`CORS_ORIGENES` y `VITE_API_URL`).
-
-El paso a paso completo, el trabajo en equipo con GitHub y la solución de problemas están
-en **[`docs/DESPLIEGUE-RENDER.md`](docs/DESPLIEGUE-RENDER.md)**.
-
-> **Cómo se crean las tablas en la nube.** El plan gratuito de Render no tiene consola.
-> Por eso el comando de inicio del backend es `npm run start:render`, que ejecuta
-> `scripts/inicializar-bd.js` (crea el esquema solo si la base está vacía) y luego arranca el
-> servidor. Nunca borra datos.
-
-### Variables de entorno principales
-
-| Variable | Aplica a | Nota |
-|---|---|---|
-| `NODE_ENV` | Backend | `production`: activa las validaciones estrictas de configuración. |
-| `JWT_SECRETO` | Backend | Lo genera Render. El arranque **falla** si falta o contiene la palabra "desarrollo". |
-| `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASSWORD` | Backend | Las rellena Render desde la base creada en el Blueprint. |
-| `DB_SSL` | Backend | `auto` (por defecto): sin TLS en la dirección interna de Render y con TLS en la externa. |
-| `CORS_ORIGENES` | Backend | URL exacta del frontend. Lista separada por comas; nunca `*` en producción. |
-| `VITE_API_URL` | Frontend | URL pública de la API + `/api/v1`. Se **incrusta en el bundle durante el build**: si cambia, hay que volver a desplegar el frontend. |
-| `SEMBRAR_DATOS_DEMO` | Backend | `true`: en el primer arranque (sin usuarios) carga cuentas y tickets de ejemplo. |
-| `CLOUDINARY_*` | Backend | Opcionales. Sin ellas, las evidencias se guardan en disco **y se pierden en cada despliegue**. |
-| `BREVO_API_KEY` / `EMAIL_FROM` | Backend | Correo real vía la API HTTP de Brevo (funciona en el plan gratuito de Render). `EMAIL_FROM` debe ser un remitente verificado en Brevo. Sin ellas, los correos solo se escriben en el log (modo consola). |
-| `SMTP_*` | Backend | Alternativa por SMTP, útil en local. **Render bloquea el SMTP en el plan gratuito.** Se ignora si hay `BREVO_API_KEY`. |
-
-### Límites del plan gratuito de Render (conviene saberlos)
-
-- El backend **se duerme tras 15 minutos sin visitas**; la primera petición después tarda cerca de un minuto.
-- La base de datos gratuita es de 1 GB y **expira a los 30 días** de su creación (hay 14 días de gracia antes de borrarla).
-- El disco del backend es **efímero**: lo subido a disco se pierde al desplegar o reiniciar (por eso existe Cloudinary).
-
----
-
-## 6. Estructura del repositorio
-
-```
-sistema-tickets/
-├── render.yaml                   Blueprint de Render (base + API + sitio estático)
-├── package.json                  Atajos: npm run instalar · dev:backend · dev:frontend · db:init
-│
-├── database/
-│   └── init/
-│       ├── 01-schema.sql         Esquema completo: tipos, tablas, triggers, vistas
-│       └── 02-seed.sql           Categorías base con sus SLA
-│
-├── backend/                      API REST (Node.js + Express)
-│   ├── .env.example              Plantilla de variables (se copia a .env)
-│   ├── src/
-│   │   ├── config/               env · constantes de dominio · pool de PostgreSQL
-│   │   ├── core/
-│   │   │   ├── container.js      ← Único punto de instanciación (Composition Root)
-│   │   │   ├── errors/           Jerarquía de AppError
-│   │   │   └── http/             ApiResponse · asyncHandler
-│   │   ├── middlewares/          auth · validación · rate limit · subida · errores
-│   │   ├── modules/              Un directorio por dominio funcional
-│   │   │   ├── auth/             *.routes · *.controller · *.service · *.repository · *.schema
-│   │   │   ├── users/
-│   │   │   ├── categories/
-│   │   │   ├── tickets/
-│   │   │   ├── comments/
-│   │   │   ├── attachments/
-│   │   │   ├── reports/          report.service + report.generators (PDF/Excel) + repository/controller/routes
-│   │   │   └── notifications/    providers/email · providers/sms
-│   │   ├── routes/index.js       Mapa completo de la API v1
-│   │   └── utils/                logger · paginación
-│   ├── scripts/                  inicializar-bd.js · seed.js · crear-admin.js · verificar-api.js
-│   └── tests/
-│       ├── unidad/               13 de lógica de negocio + 23 de manejo de errores
-│       └── integracion/          11 pruebas de extremo a extremo con supertest
-│
-├── frontend/                     Interfaz (React + Vite + Tailwind)
-│   ├── .env.example              Plantilla (VITE_API_URL)
-│   └── src/
-│       ├── api/                  cliente.js (reintento en 401) · servicios.js
-│       ├── componentes/          Etiquetas · Estados · Modal · Paginación · Gráficas…
-│       ├── context/              AuthContext · AvisosContext
-│       ├── paginas/              11 pantallas de la aplicación
-│       └── utilidades/           formato.js (mapas visuales y formateo)
-│
-├── postman/                      Colección (30 peticiones) + 2 entornos + reporte HTML con Newman
-├── k6/                           01-humo.js · 02-carga.js · 03-defensa.js · comun.js
-└── docs/
-    ├── GUIA-DE-ARCHIVOS.md       Qué es y cómo se usa cada archivo + pendientes
-    ├── GUIA-DE-PRUEBAS-Y-DEMO.md Guion de demo, pruebas y preguntas del profesor
-    ├── DESPLIEGUE-RENDER.md      Guía de despliegue en Render (la vigente)
-    ├── DESPLIEGUE-NUBE.md        Comparativa genérica de proveedores (referencia)
-    ├── PREGUNTAS-PARA-EL-PROFESOR.md  Banco de preguntas para cerrar el alcance
-    └── ESTRATEGIA-COMERCIAL-Y-DEFENSA.md   Material de sustentación
-```
-
----
-
-## 7. Referencia de la API
-
-Todas las rutas cuelgan de `/api/v1`. Las que exigen sesión esperan la cabecera
-`Authorization: Bearer <token>`.
-
-### Autenticación — `/auth`
-
-| Método | Ruta | Rol | Descripción |
-|---|---|---|---|
-| `POST` | `/registro` | público | Crea una cuenta. **Siempre** con rol `SOLICITANTE`. |
-| `POST` | `/iniciar-sesion` | público | Devuelve el par `tokenAcceso` + `tokenRefresco`. |
-| `POST` | `/refrescar` | público | Rota el refresh token y emite un acceso nuevo. |
-| `POST` | `/cerrar-sesion` | autenticado | Revoca el refresh token presentado. |
-| `GET` | `/perfil` | autenticado | Perfil del usuario de la sesión. |
-| `POST` | `/usuarios` | `ADMINISTRADOR` | Alta de agentes y administradores. |
-
-### Tickets — `/tickets`
-
-| Método | Ruta | Rol | Descripción |
-|---|---|---|---|
-| `GET` | `/` | autenticado | Listado paginado con filtros (`estado`, `prioridad`, `categoria`, `agente`, `busqueda`, `desde`, `hasta`). El alcance se restringe por fila. |
-| `POST` | `/` | autenticado | Crea un ticket. |
-| `GET` | `/estadisticas` | autenticado | KPIs del tablero. |
-| `GET` | `/:id` | autenticado | Detalle. Ajeno ⇒ **404**. |
-| `PATCH` | `/:id` | autenticado | Actualiza campos descriptivos. |
-| `PATCH` | `/:id/estado` | `AGENTE`/`ADMIN` | Cambia el estado. Transición inválida ⇒ **409**. |
-| `PATCH` | `/:id/agente` | `AGENTE`/`ADMIN` | Asigna responsable. |
-| `GET` | `/:id/historial` | autenticado | Bitácora de cambios. |
-| `DELETE` | `/:id` | `ADMINISTRADOR` | Borrado lógico. |
-| `GET`/`POST` | `/:id/comentarios` | autenticado | Conversación; `es_interno` solo visible a agentes. |
-| `POST` | `/:id/adjuntos` | autenticado | Subida `multipart/form-data`, campo **`archivos`**. |
-| `GET` | `/:id/adjuntos/:adjuntoId/descargar` | autenticado | Descarga de evidencia. |
-
-### Reportes — `/reportes`
-
-| Método | Ruta | Rol | Descripción |
-|---|---|---|---|
-| `GET` | `/tickets?formato=pdf\|xlsx&desde=&hasta=&tipo=` | `AGENTE`/`ADMIN` | Descarga el reporte. Si no hay datos **no es un error**: responde `200` con un archivo válido (tablas vacías) y la cabecera `X-Reporte-Sin-Datos: true`, que el frontend usa para avisar sin bloquear la descarga. |
-| `GET` | `/dashboard` | `AGENTE`/`ADMIN` | Serie de datos para las gráficas. |
-| `POST` | `/limpiar` | `ADMINISTRADOR` | Purga reportes temporales antiguos. |
-
-### Notificaciones — `/notificaciones`
-
-| Método | Ruta | Rol | Descripción |
-|---|---|---|---|
-| `GET` | `/ticket/:ticketId` | autenticado | Historial de envíos de un ticket. |
-| `GET` | `/resumen` | `ADMINISTRADOR` | Métricas de entrega. |
-| `POST` | `/reintentar` | `ADMINISTRADOR` | Reprocesa la cola de fallidos. |
-
-### Códigos de estado que conviene conocer
-
-| Código | Cuándo se devuelve |
+| Recurso | Qué es |
 |---|---|
-| `400` | Validación de entrada fallida (Zod); incluye `errores` por campo. |
-| `401` | Token ausente, expirado o inválido. |
-| `403` | Rol insuficiente para la operación. |
-| `404` | Recurso inexistente **o ajeno** (no se revela la existencia). |
-| `409` | Transición de estado no permitida por la máquina de estados. |
-| `413` | Archivo mayor al límite (`UPLOAD_MAX_MB`). Código `ARCHIVO_DEMASIADO_GRANDE`. |
-| `422` | El archivo no supera la validación de contenido: tipo MIME no permitido, o **firma binaria que no corresponde** a un ejecutable renombrado. Código `ARCHIVO_INVALIDO`. |
-| `429` | Límite de peticiones superado. |
-| `500` | Bug interno. El mensaje al cliente es genérico; el detalle queda en el registro del servidor. |
-| `503` | Una dependencia externa (PostgreSQL) no responde. Código `SERVICIO_NO_DISPONIBLE`. |
+| `sistema-tickets-db` | Base de datos PostgreSQL gestionada. |
+| `sistema-tickets-api` | Servicio web de Node.js (el backend). |
+| `sistema-tickets-web` | Sitio estático (la interfaz compilada). |
 
-> **Por qué `413` y `422` en lugar de un `400` genérico.** La petición está bien
-> formada en ambos casos: lo que falla es el archivo. Distinguir «demasiado
-> grande» de «contenido inválido» permite que el cliente reaccione distinto
-> (comprimir la imagen frente a rechazarla), en lugar de mostrar un error
-> genérico. Se probó que un `.exe` renombrado a `.png` devuelve **422**.
+### Pasos
 
-> **Por qué `503` y no `500` cuando la base de datos está caída.** Son cosas
-> distintas: un `500` significa «hay un bug en mi código»; un `503` significa
-> «mi código está bien, pero una dependencia no responde y el fallo es
-> temporal». Un balanceador de carga **puede reintentar** un `503`, pero trata
-> un `500` como un defecto de la aplicación. Además, el monitoreo no se llena
-> de falsos errores cada vez que se reinicia la base de datos por
-> mantenimiento. Verificado deteniendo PostgreSQL:
-> con el servicio detenido → `503` con
-> `{"codigo":"SERVICIO_NO_DISPONIBLE"}`; al reiniciarlo, la API se recupera
-> sola sin reiniciar el proceso.
+1. **Subir el proyecto a GitHub** (repositorio con el contenido de esta carpeta).
+2. En https://dashboard.render.com: **New + → Blueprint**, conecta GitHub, elige el repositorio y pulsa **Apply**. Los tres recursos tardan entre 5 y 10 minutos la primera vez.
+3. **Revisar las dos direcciones.** Render arma cada dirección con el nombre del servicio y, si ya está ocupado, le agrega un sufijo (por ejemplo `sistema-tickets-api-kzwj`). Copia las direcciones reales de los dos servicios y confirma que en `render.yaml` coincidan:
+   - `CORS_ORIGENES` (servicio de la API): la dirección exacta del sitio web, sin `/` al final.
+   - `VITE_API_URL` (sitio web): la dirección de la API más `/api/v1`.
 
-### Cabeceras de seguridad
+   Si las cambias, haz `git push`; el sitio web se vuelve a construir porque `VITE_API_URL` se incrusta al compilar.
+4. **Probar:** abre `<dirección-de-la-api>/api/v1/vivo` (debe responder `{"vivo":true}`) y después la dirección del sitio web.
 
-Las respuestas llevan **5 cabeceras de seguridad**, repartidas así:
+### Cómo se crean las tablas en la nube
 
-| Cabecera | Quién la envía | Qué evita |
-|---|---|---|
-| `Content-Security-Policy` | Render (sitio estático, `render.yaml`) y helmet (API) | XSS: el navegador no ejecuta scripts de otro origen |
-| `X-Content-Type-Options: nosniff` | ambos | Que el navegador «adivine» el tipo y ejecute un archivo |
-| `X-Frame-Options: SAMEORIGIN` | ambos | Clickjacking (incrustar la app en otra web) |
-| `Referrer-Policy` | ambos | Filtrar la URL de origen a terceros |
-| `X-Permitted-Cross-Domain-Policies: none` | Render (sitio estático) | Cargar políticas crossdomain.xml antiguas |
+El plan gratuito de Render no ofrece consola. Por eso el backend arranca con `npm run start:render`, que primero ejecuta `backend/scripts/inicializar-bd.js` (crea el esquema **solo si la base está vacía** y, si `SEMBRAR_DATOS_DEMO=true`, carga los datos de ejemplo) y luego inicia el servidor. Nunca borra datos.
 
-Las del frontend se declaran en la sección `headers:` del servicio estático de
-[`render.yaml`](render.yaml) (Render **no** lee el archivo `_headers` de Netlify). En
-desarrollo local, Vite no las envía.
+### Correo y evidencias (se configuran en el panel de Render)
 
-Comprobar que llegan en la nube:
+Estas variables **no están en `render.yaml`** porque son personales o secretas. Se agregan en el servicio `sistema-tickets-api` → **Environment**:
+
+| Variable | Valor |
+|---|---|
+| `BREVO_API_KEY` | Clave de API de Brevo (con permiso de *Emails transaccionales*). |
+| `EMAIL_FROM` | Remitente verificado en Brevo, por ejemplo `Sistema de Tickets <tu-correo@dominio.com>`. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Credenciales de Cloudinary (*Settings → API Keys*). |
+
+**Por qué Brevo y no SMTP:** el plan gratuito de Render bloquea los puertos de correo SMTP (25, 465 y 587), así que el sistema envía por la API HTTPS de Brevo.
+
+**Por qué Cloudinary:** el disco del servidor en el plan gratuito se borra en cada despliegue. Sin Cloudinary, las evidencias se perderían.
+
+### Trabajo en equipo
+
+1. Cada integrante clona el repositorio y trabaja en su computadora (sección 5).
+2. Los cambios se suben con `git add`, `git commit` y `git push`.
+3. Render detecta el push y despliega solo; en unos minutos el cambio está en línea.
+
+Las variables del servicio que están escritas en `render.yaml` se restablecen a ese valor en cada despliegue; para cambiarlas, edita el archivo. Nunca subas un `.env` al repositorio.
+
+### Límites del plan gratuito
+
+- El backend se **duerme tras 15 minutos** sin visitas (despertar tarda cerca de un minuto).
+- La base de datos gratuita tiene 1 GB y **expira a los 30 días** de su creación; después hay un periodo de gracia antes de que se borre. Conviene hacer un respaldo antes.
+- El disco del backend es efímero.
+
+---
+
+## 7. Pruebas
+
+### 7.1 Pruebas automatizadas del backend (Jest)
 
 ```bash
-curl -s -D - -o /dev/null https://sistema-tickets-web.onrender.com/ | grep -i "content-security"
+npm test
 ```
 
-**Dos decisiones que conviene poder explicar:**
+Se ejecutan desde la raíz del repositorio. Cubren el servicio de tickets, el de reportes, el proveedor de correo, el manejo de errores y las rutas.
 
-1. **La CSP usa `script-src 'self'` sin `'unsafe-inline'`.** Es la directiva que
-   de verdad protege, y es segura porque todos los `<script>` del `index.html`
-   llevan `src` y la compilación de producción no usa `eval()`. En cambio
-   `style-src` **sí** incluye `'unsafe-inline'`: el `index.html` tiene un
-   `<style>` en línea y React aplica estilos con atributos `style="..."`.
-   Renunciar a él obligaría a usar *hashes* o *nonces* en cada estilo dinámico.
-   Es un compromiso consciente: inyectar CSS es mucho menos grave que inyectar
-   JavaScript.
+### 7.2 Postman
 
-2. **`connect-src` incluye `https://*.onrender.com`.** En la nube el frontend y la API
-   están en **orígenes distintos**; con `connect-src 'self'` el navegador bloquearía
-   todas las llamadas a la API y la pantalla quedaría en blanco. Si se usa un dominio
-   propio, hay que añadirlo en `render.yaml`.
+En `postman/` hay una colección con **30 peticiones y 46 pruebas**, organizadas en siete carpetas que se ejecutan en orden: salud, autenticación, tickets, comentarios y evidencias, cierre del ticket, reportes y seguridad. Las primeras peticiones guardan el token y el id del ticket que usan las siguientes.
 
-## 8. Pruebas
+| Archivo | Para qué sirve |
+|---|---|
+| `Sistema-Tickets.postman_collection.json` | La colección. |
+| `Sistema-Tickets-Local.postman_environment.json` | Variables para probar en tu computadora. |
+| `Sistema-Tickets-Nube.postman_environment.json` | Variables para probar contra Render. |
+| `fixtures/` | Archivos de ejemplo para las pruebas de subida (una imagen y un `.exe`). |
 
-### Pruebas automatizadas del backend
+**Desde la aplicación de Postman:** *Import* → arrastra los tres `.json` → elige el entorno arriba a la derecha → clic derecho en la colección → *Run collection*. Si falla la subida de archivos, en *Settings → General → Working directory* elige la carpeta `postman`.
+
+**Desde la consola, con reporte HTML** (con el backend corriendo):
 
 ```bash
-cd backend
-npm test              # 47 pruebas: 13 de servicio + 23 de errores + 11 de integración
-npm run test:coverage # las mismas con informe de cobertura
-```
-
-- **Unitarias** (`tests/unidad/`): ejercitan las reglas de negocio de `ticket.service`
-  con colaboradores falsos inyectados. No tocan base de datos ni red.
-  - `ticket.service.test.js` (13 pruebas): máquina de estados, permisos por rol, SLA.
-  - `error.middleware.test.js` (23 pruebas): traducción central de errores —
-    duplicados (`409`), UUID malformado (`400`), validación de Zod, y
-    **`503` cuando PostgreSQL no responde**, sin necesidad de detener la
-    base de datos (la función de normalización es pura).
-- **Integración** (`tests/integracion/`): levantan la aplicación Express completa con
-  `supertest` y verifican rutas, códigos de estado y forma de las respuestas.
-
-Además de Jest, el repositorio incluye `backend/scripts/verificar-api.js`: un
-verificador de **48 comprobaciones de extremo a extremo** que sí corre contra el
-backend en ejecución (autenticación, seguridad por filas, inyección SQL, subida de
-evidencias con verificación de firma binaria, reportes y notificaciones). Ver
-[`docs/GUIA-DE-PRUEBAS-Y-DEMO.md`](docs/GUIA-DE-PRUEBAS-Y-DEMO.md).
-
-### Colección de Postman
-
-En `postman/` hay una colección con **7 carpetas, 30 peticiones y 46 pruebas**: salud,
-autenticación, tickets, comentarios y evidencias, cierre del ticket, reportes y seguridad.
-Las primeras peticiones guardan el token y el id del ticket que usan las siguientes.
-
-```bash
-# Desde la aplicación de Postman: importar los tres .json de la carpeta postman/
-#   Sistema-Tickets.postman_collection.json
-#   Sistema-Tickets-Local.postman_environment.json   (o ...-Nube...)
-
-# O por consola, con reporte HTML en postman/reportes/ (con el backend corriendo):
 cd postman
 npm install
 npm run probar          # contra tu computadora
 npm run probar:nube     # contra Render
 ```
 
-El detalle de cada carpeta y cómo modificar una prueba están en
-[`postman/README.md`](postman/README.md).
+El reporte se guarda en `postman/reportes/reporte-local.html` (o `reporte-nube.html`) y se abre con doble clic. Lo genera [newman-reporter-htmlextra](https://www.npmjs.com/package/newman-reporter-htmlextra).
 
-### Pruebas con k6
+Para ver o cambiar una prueba, abre una petición y entra a la pestaña **Scripts** (o *Tests*).
 
-Hay tres scripts cortos en `k6/`. Requieren tener
-[k6 instalado](https://grafana.com/docs/k6/latest/set-up/install-k6/) y el backend en marcha
-(`npm run dev:backend`).
+### 7.3 k6
+
+Tres scripts cortos en `k6/`. Requieren [instalar k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) (en Windows: `winget install k6 --source winget`) y tener el backend en marcha.
+
+| Script | Qué hace |
+|---|---|
+| `01-humo.js` | Recorre el flujo principal: salud, login, categorías, crear ticket, listar, reporte PDF y comprobar que sin token no se entra. |
+| `02-carga.js` | 10 usuarios simultáneos listando y creando tickets durante 80 segundos. |
+| `03-defensa.js` | Intenta romper la API (sin token, token falso, datos inválidos, inyección SQL, permisos por rol) y comprueba que responde con errores controlados. |
 
 ```bash
-k6 run k6/01-humo.js        # recorre el flujo principal una vez (unos segundos)
-k6 run k6/02-carga.js       # 10 usuarios simultáneos durante 80 segundos
-k6 run k6/03-defensa.js     # intenta romper la API y verifica que se defiende
+k6 run k6/01-humo.js
+k6 run k6/03-defensa.js
+k6 run k6/02-carga.js
 ```
 
-Para probar contra Render, agrega `-e URL_BASE=https://<tu-api>.onrender.com/api/v1`
-(recomendado solo para `01-humo.js` y `03-defensa.js`). La prueba de carga exige desactivar
-temporalmente los limitadores de peticiones. Todos los detalles están en
-[`k6/README.md`](k6/README.md).
+Contra Render (solo `01-humo.js` y `03-defensa.js`):
+
+```bash
+k6 run -e URL_BASE=https://sistema-tickets-api-kzwj.onrender.com/api/v1 k6/01-humo.js
+```
+
+Cada ejecución genera un reporte HTML en `k6/reportes/` (`humo.html`, `carga.html` o `defensa.html`). Necesita internet, porque k6 descarga la librería del reporte.
+
+**Prueba de carga:** el backend limita las peticiones por IP y una carga real las alcanza, lo que produce errores `429` que no son fallos del sistema. Para medirla, agrega `RATE_LIMIT_MAX=0` y `RATE_LIMIT_COSTOSAS_MAX=0` en `backend/.env`, reinicia el backend, ejecuta la prueba y **vuelve a poner los valores originales** (`300` y `20`). No la ejecutes contra Render.
+
+**Datos de prueba:** los scripts crean tickets cuyo título empieza con `[k6]`. Para borrarlos de tu base local: `cd backend` y `npm run db:limpiar-pruebas`.
 
 ---
 
-## 9. Credenciales de demostración
+## 8. Seguridad
 
-Tras ejecutar `npm run db:seed` (o al arrancar en Render con `SEMBRAR_DATOS_DEMO=true`), quedan disponibles estas cuentas
-(contraseña común **`Demo2026#Tickets`**):
-
-| Correo | Rol | Uso sugerido en la demo |
-|---|---|---|
-| `admin@sistema-tickets.local` | ADMINISTRADOR | Reportes, gestión de usuarios y categorías. |
-| `agente1@sistema-tickets.local` | AGENTE | Tomar un ticket, cambiar de estado, nota interna. |
-| `agente2@sistema-tickets.local` | AGENTE | Comparar carga de trabajo entre agentes. |
-| `usuario1@sistema-tickets.local` | SOLICITANTE | Crear un ticket y adjuntar evidencia. |
-| `usuario2@sistema-tickets.local` | SOLICITANTE | Verificar que **no** puede ver tickets ajenos (404). |
-| `usuario3@sistema-tickets.local` | SOLICITANTE | Tercer solicitante para probar el filtrado por fila. |
-
-> Estas cuentas son **exclusivamente para demostración**. Nunca deben cargarse en un
-> entorno productivo: la contraseña es pública y conocida. En Render, si el sitio queda
-> accesible públicamente, pon `SEMBRAR_DATOS_DEMO=false` o cambia las contraseñas desde la aplicación.
+| Medida | Qué protege |
+|---|---|
+| Contraseñas con **bcrypt** (12 rondas) | Nunca se guardan en texto plano. |
+| **JWT** de acceso (15 min) y de renovación (7 días); de este último solo se guarda el hash | Un token robado caduca pronto y las sesiones se pueden revocar. |
+| Control de acceso por **rol** y por **propietario** | Un solicitante solo ve sus tickets; los reportes y la administración exigen rol de soporte o administrador (`401` sin sesión, `403` sin permiso). |
+| Validación de entradas con **Zod** | Rechaza datos mal formados con `400` antes de llegar a la lógica. |
+| Consultas SQL **parametrizadas** | Evita la inyección SQL. |
+| **Límites de peticiones** | 300 por 15 minutos por IP; 10 intentos fallidos de login por 15 minutos; 20 operaciones costosas (crear tickets, subir archivos, reportes) por minuto. Superarlos devuelve `429`. |
+| Validación de archivos por **contenido** | Un `.exe` renombrado como `.png` se rechaza; además hay límites de tamaño y cantidad. |
+| **Helmet** y **CORS** con lista de orígenes permitidos | Cabeceras de seguridad y solo la interfaz autorizada puede llamar a la API. |
+| **Borrado lógico** de tickets | Se conserva el registro y su historial. |
+| Secretos fuera del código | Las claves van en variables de entorno; `.env` no se sube a GitHub. |
 
 ---
 
-## 10. Decisiones de arquitectura (SOLID, KISS, DRY)
+## 9. Referencia de la API
 
-### SOLID
+Base: `/api/v1`. Salvo las rutas públicas, todas requieren el encabezado `Authorization: Bearer <token>`. Las respuestas son JSON con el contenido en `datos`.
 
-- **Responsabilidad única.** Cada módulo tiene una y solo una razón para cambiar:
-  `*.repository.js` cambia si cambia el SQL, `*.service.js` si cambia una regla de negocio,
-  `*.controller.js` si cambia el contrato HTTP. Ninguna capa conoce a la de arriba.
-- **Inversión de dependencias.** Los servicios reciben sus colaboradores por constructor
-  (`constructor({ ticketRepository, notificationService })`) en lugar de importarlos
-  directamente. El **contenedor** (`src/core/container.js`) es el único archivo que conoce
-  las implementaciones concretas. Consecuencia práctica: las 13 pruebas unitarias corren
-  sin base de datos, porque inyectan dobles que cumplen el mismo contrato.
-- **Abierto/cerrado.** Añadir un formato de reporte nuevo (por ejemplo CSV) consiste en
-  escribir una clase más que cumpla la interfaz del generador y registrarla en el contenedor:
-  no se modifica ninguna rama condicional existente.
-- **Segregación de interfaces.** Los repositorios exponen solo los métodos que sus servicios
-  necesitan; no hay un "repositorio universal" con decenas de métodos genéricos.
+| Grupo | Método y ruta | Descripción | Quién |
+|---|---|---|---|
+| Estado | `GET /vivo` · `GET /salud` | El proceso responde · además comprueba la base de datos | Público |
+| Autenticación | `POST /auth/registro` | Crear cuenta de solicitante | Público |
+| | `POST /auth/iniciar-sesion` | Iniciar sesión (devuelve `tokenAcceso`) | Público |
+| | `POST /auth/refrescar` · `POST /auth/cerrar-sesion` | Renovar y cerrar sesión | Público |
+| | `GET /auth/perfil` · `POST /auth/cerrar-todas-las-sesiones` | Perfil y cierre en todos los dispositivos | Con sesión |
+| | `POST /auth/usuarios` | Crear usuario con cualquier rol | Administrador |
+| Usuarios | `PATCH /usuarios/contrasena` | Cambiar la propia contraseña | Con sesión |
+| | `GET /usuarios/agentes` · `GET /usuarios` · `GET /usuarios/:id` · `PATCH /usuarios/:id` · `DELETE /usuarios/:id` | Listar agentes y administrar usuarios | Administrador |
+| Categorías | `GET /categorias` | Listar | Con sesión |
+| | `POST /categorias` · `PATCH /categorias/:id` · `DELETE /categorias/:id` | Administrar | Administrador |
+| Tickets | `POST /tickets` · `GET /tickets` · `GET /tickets/:id` | Crear, listar (con filtros) y ver | Con sesión |
+| | `PATCH /tickets/:id` · `DELETE /tickets/:id` | Editar y eliminar | Según el rol y el propietario |
+| | `PATCH /tickets/:id/estado` | Cambiar estado | Según el rol y la transición |
+| | `PATCH /tickets/:id/agente` | Asignar agente | Agente (a sí mismo) o administrador |
+| | `GET /tickets/:id/historial` | Historial de cambios | Con acceso al ticket |
+| | `GET /tickets/estadisticas` | Conteo de tickets por estado y vencidos (solo los que el usuario puede ver) | Con sesión |
+| Comentarios | `GET` · `POST /tickets/:id/comentarios` · `DELETE /tickets/:id/comentarios/:comentarioId` | Comentarios y notas internas | Con acceso al ticket |
+| Evidencias | `GET` · `POST /tickets/:id/adjuntos` | Listar y subir (`multipart/form-data`, campo `archivos`) | Con acceso al ticket |
+| | `GET /tickets/:id/adjuntos/:adjuntoId/descargar` · `DELETE /tickets/:id/adjuntos/:adjuntoId` | Descargar y eliminar | Con acceso al ticket |
+| Reportes | `GET /reportes/dashboard` | Datos del panel de indicadores | Agente o administrador |
+| | `GET /reportes/tickets?formato=pdf\|xlsx&tipo=gestion\|agentes\|detalle&desde=&hasta=` | Descargar reporte | Agente o administrador |
+| | `POST /reportes/limpiar` | Borrar reportes temporales antiguos | Administrador |
+| Notificaciones | `GET /notificaciones/ticket/:ticketId` · `GET /notificaciones/resumen` | Consultar envíos | Agente o administrador |
+| | `POST /notificaciones/reintentar` | Reintentar envíos fallidos | Administrador |
 
-### KISS
-
-- Se usa **inyección de dependencias manual** en lugar de un contenedor de framework: son
-  unas decenas de líneas legibles frente a una dependencia más que aprender y depurar.
-- Los ENUM del dominio viven en **PostgreSQL**, no en tablas catálogo: menos `JOIN`, y la
-  validación ocurre en el motor.
-- Las gráficas del frontend son **SVG escritos a mano**: cero dependencias, cero kilobytes
-  de más, control total del aspecto.
-
-### DRY
-
-- `src/config/constants.js` es la **única** declaración de roles, estados, prioridades y
-  transiciones válidas. Ni los servicios ni el frontend repiten esos valores a mano.
-- `SELECT_BASE` en `ticket.repository.js` centraliza la proyección con sus `JOIN`, de modo
-  que listar y obtener por identificador devuelven exactamente la misma forma.
-- `frontend/src/utilidades/formato.js` concentra los mapas visuales (color y etiqueta de
-  cada estado, prioridad y rol) para que no haya dos pantallas que pinten el mismo estado
-  con colores distintos.
+**Códigos de respuesta:** `200` correcto, `201` creado, `400` datos inválidos, `401` sin sesión o token inválido, `403` sin permiso, `404` no existe, `409` transición de estado no permitida, `429` demasiadas peticiones.
 
 ---
 
-## 11. Estrategia comercial y defensa ante cliente hostil
+## 10. Estructura del repositorio
 
-El guion de sustentación —presentación de dos minutos, los tres escenarios límite que un
-cliente hostil intentaría explotar y cómo responderlos, más las técnicas para reconducir
-una falla en vivo hacia una "funcionalidad planificada"— está en
-**[`docs/ESTRATEGIA-COMERCIAL-Y-DEFENSA.md`](docs/ESTRATEGIA-COMERCIAL-Y-DEFENSA.md)**.
+```text
+sistema-tickets/
+├── render.yaml                 Receta de despliegue en Render (base de datos + API + sitio web)
+├── package.json                Atajos: instalar, db:init, db:seed, dev:backend, dev:frontend, test
+├── .gitignore · .gitattributes
+│
+├── backend/                    API REST (Node.js + Express)
+│   ├── .env.example            Plantilla de variables de entorno
+│   ├── src/
+│   │   ├── server.js · app.js  Arranque y configuración de Express
+│   │   ├── config/             Variables de entorno, base de datos, constantes, Cloudinary
+│   │   ├── core/               Contenedor de dependencias, errores y respuestas HTTP
+│   │   ├── middlewares/        Autenticación, validación, límites de peticiones, errores
+│   │   ├── routes/             Mapa completo de la API
+│   │   ├── modules/            auth · users · categories · tickets · comments ·
+│   │   │                       attachments · notifications · reports
+│   │   └── utils/
+│   ├── scripts/                inicializar-bd.js · seed.js · crear-admin.js ·
+│   │                           limpiar-pruebas.js · verificar-api.js
+│   └── tests/                  Pruebas unitarias y de integración (Jest)
+│
+├── frontend/                   Interfaz (React + Vite + Tailwind)
+│   └── src/
+│       ├── api/                Cliente HTTP y servicios
+│       ├── componentes/        Piezas reutilizables (modales, gráficas, cargador de archivos...)
+│       ├── context/            Sesión y avisos
+│       └── paginas/            Panel, tickets, detalle, reportes, usuarios, categorías...
+│
+├── database/
+│   ├── init/                   01-schema.sql (tablas, triggers, vistas) · 02-seed.sql (categorías)
+│   └── migrations/             Cambios sobre bases ya existentes
+│
+├── postman/                    Colección, entornos, archivos de prueba y reportes HTML
+└── k6/                         Pruebas de humo, carga y defensa, y reportes HTML
+```
+
+Los módulos del backend siguen siempre las mismas capas: `*.routes.js` → `*.controller.js` → `*.service.js` → `*.repository.js`, con `*.schema.js` para la validación.
 
 ---
 
-## Licencia
+## 11. Solución de problemas
 
-Proyecto académico de fin de curso. Distribuido con licencia **MIT**.
+| Síntoma | Causa y solución |
+|---|---|
+| `ECONNREFUSED 127.0.0.1:5432` | PostgreSQL no está en ejecución. Inicia su servicio (en Windows: *Servicios* → `postgresql-x64-...` → Iniciar). |
+| `password authentication failed for user "tickets_user"` | `DB_PASSWORD` de `backend/.env` no coincide con la contraseña que usaste al crear el usuario. |
+| `permission denied to create extension` | Una sola vez, como administrador: conéctate a `tickets_db` y ejecuta `CREATE EXTENSION pgcrypto;` y `CREATE EXTENSION unaccent;`. Repite `npm run db:init`. |
+| La interfaz abre pero todo falla o queda en blanco | El backend no está corriendo. Revisa la terminal 1 y http://localhost:4000/api/v1/vivo. |
+| `EADDRINUSE` (puerto 4000 o 5173 ocupado) | Otro programa usa ese puerto. Ciérralo o cambia `PORT` en `backend/.env`. |
+| Respuestas `429` al probar mucho | Es el límite de peticiones. Detén el backend (Ctrl + C) y vuelve a iniciarlo: los contadores viven en memoria. |
+| En Render, la interfaz carga pero nada responde (error de CORS en la consola del navegador) | `CORS_ORIGENES` no coincide con la dirección real del sitio web (sección 6, paso 3). |
+| En Render, el primer acceso tarda mucho | El plan gratuito durmió el servidor. Espera cerca de un minuto. |
+| En Render, los correos no se envían | Faltan `BREVO_API_KEY` y `EMAIL_FROM` en *Environment*, o el remitente no está verificado en Brevo. El motivo queda en los logs y en la tabla `notificaciones`. |
+| En Render, las imágenes subidas desaparecen | Faltan las variables `CLOUDINARY_*`. |
