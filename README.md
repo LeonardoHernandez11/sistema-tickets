@@ -113,7 +113,7 @@ Un ticket solo puede pasar de un estado a otro siguiendo las transiciones del di
 | Archivos | Cloudinary (o disco local si no está configurado) |
 | Correo y SMS | Brevo (API HTTPS), Twilio (opcional) |
 | Reportes | pdfkit y exceljs |
-| Pruebas | Jest, Postman + Newman, k6 |
+| Pruebas | Postman + Newman, k6 |
 | Despliegue | Render (GitHub → despliegue automático) |
 
 ---
